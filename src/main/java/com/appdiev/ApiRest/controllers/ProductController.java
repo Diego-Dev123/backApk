@@ -104,6 +104,12 @@ public class ProductController {
     }
 
 
+    //listar todos los productos activos
+    @GetMapping
+    public ResponseEntity<List<ProductResponse>> findAll(){
+        return ResponseEntity.ok(productService.findAll());
+    }
+
     //create
     @GetMapping("/category/{idCategory}")
     public ResponseEntity<?> finByCategoryId(@PathVariable Long idCategory){

@@ -13,6 +13,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     /** Productos activos cuya categoría también está activa. */
     List<Product> findByCategoryIdAndDeletedAtIsNullAndCategoryDeletedAtIsNull(Long idCategory);
 
+    /** Todos los productos activos cuya categoría también está activa. */
+    List<Product> findByDeletedAtIsNullAndCategoryDeletedAtIsNull();
+
     Optional<Product> findByIdAndDeletedAtIsNull(Long id);
 
     Optional<Product> findByIdAndDeletedAtIsNotNull(Long id);

@@ -26,10 +26,13 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers( "/auth/**", "/uploads/**").permitAll()
+                        // "/error" público: si no, un 404/405/500 llega al cliente disfrazado de 401 "token invalido"
+                        .requestMatchers( "/auth/**", "/uploads/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/products/*", "/categories/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/products/trash", "/categories/trash").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/products/*/restore", "/categories/*/restore").hasRole("ADMIN")
+                        // consumo de Geoapify del día: solo administradores; el resto de /geo/** exige sesión
+                        .requestMatchers(HttpMethod.GET, "/geo/usage").hasRole("ADMIN")
                         .anyRequest().authenticated()
                         )
                 .exceptionHandling(ex -> ex

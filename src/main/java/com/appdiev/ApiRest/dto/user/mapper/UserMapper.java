@@ -27,7 +27,7 @@ public class UserMapper {
         response.setRoles(rolesDTOS);
 
         if(user.getImage() != null){
-            String imageUrl = APIConfig.BASE_URL + user.getImage();
+            String imageUrl = APIConfig.BASE_URL + user.getImage().replaceFirst("^/+", "");
             response.setImage(imageUrl);
         }
 

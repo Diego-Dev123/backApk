@@ -133,6 +133,12 @@ public class ProductService {
         return productMapper.toProductResponse(updateProduct);
     }
 
+    @Transactional(readOnly = true)
+    public List<ProductResponse> findAll() {
+        return productRepository.findByDeletedAtIsNullAndCategoryDeletedAtIsNull()
+                .stream().map(productMapper::toProductResponse).collect(Collectors.toList());
+    }
+
     @Transactional
     public List<ProductResponse> findByCategoryId(Long idCategory){
         List<Product> products = productRepository.findByCategoryIdAndDeletedAtIsNullAndCategoryDeletedAtIsNull(idCategory);

@@ -20,7 +20,7 @@ public class CategoryMapper {
             respone.setDeletedAt(category.getDeletedAt().atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime());
         }
         if(category.getImage() != null){
-            String imageUrl = APIConfig.BASE_URL + category.getImage();
+            String imageUrl = APIConfig.BASE_URL + category.getImage().replaceFirst("^/+", "");
             respone.setImage(imageUrl);
         }
         return respone;

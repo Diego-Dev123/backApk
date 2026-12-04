@@ -24,11 +24,11 @@ public class ProductMapper {
         }
 
         if (product.getImage1() != null){
-            response.setImage1(APIConfig.BASE_URL + product.getImage1());
+            response.setImage1(APIConfig.BASE_URL + product.getImage1().replaceFirst("^/+", ""));
         }
 
         if (product.getImage2() != null){
-            response.setImage2(APIConfig.BASE_URL + product.getImage2());
+            response.setImage2(APIConfig.BASE_URL + product.getImage2().replaceFirst("^/+", ""));
         }
 
         return response;
