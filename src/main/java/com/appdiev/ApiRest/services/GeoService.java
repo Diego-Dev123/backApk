@@ -205,7 +205,7 @@ public class GeoService {
 
     private static List<GeoPlaceResponse> await(CompletableFuture<List<GeoPlaceResponse>> future) {
         try {
-            return future.get(20, TimeUnit.SECONDS);
+            return future.get(30, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
             if (e.getCause() instanceof RuntimeException re) throw re;
             throw new GeoServiceException(Reason.UNAVAILABLE, "El servicio de direcciones no está disponible.");

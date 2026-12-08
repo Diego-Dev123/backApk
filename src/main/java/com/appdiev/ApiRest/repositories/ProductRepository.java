@@ -8,6 +8,14 @@ import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
+    // bloquea las filas en orden de id (evita interbloqueos entre checkouts)
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT p FROM Product p WHERE p.id IN :ids ORDER BY p.id")
+    List<Product> lockAllByIds(java.util.Collection<Long> ids);
+
+    List<Product> findByDeletedAtIsNullOrderByNameAsc();
+
+
     List<Product> findByCategoryId(Long idCategory);
 
     /** Productos activos cuya categoría también está activa. */

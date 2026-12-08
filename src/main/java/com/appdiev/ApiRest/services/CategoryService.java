@@ -1,5 +1,7 @@
 package com.appdiev.ApiRest.services;
 
+import com.appdiev.ApiRest.utils.ImageStorage;
+
 import com.appdiev.ApiRest.dto.category.CategoryRespone;
 import com.appdiev.ApiRest.dto.category.CreateCategoryRequest;
 import com.appdiev.ApiRest.dto.category.mapper.CategoryMapper;
@@ -25,9 +27,12 @@ public class CategoryService {
 
     @Autowired
     private CategoryMapper categoryMapper;
+    @Autowired
+    private AuditService audit;
 
     //crear categorias
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = com.appdiev.ApiRest.config.CacheConfig.CATALOG, allEntries = true)
     public CategoryRespone create(CreateCategoryRequest request) throws IOException {
 
         Category category = new Category();
@@ -37,19 +42,16 @@ public class CategoryService {
         Category categorySaved = categoryRepository.save(category);
 
         if(request.getFile() != null && !request.getFile().isEmpty()){
-            String uploadDIr = "uploads/categories/" + categorySaved.getId();
-            String fileName = request.getFile().getOriginalFilename();
-            String filepath = Paths.get(uploadDIr, fileName).toString();
-
-            Files.createDirectories(Paths.get(uploadDIr));
-            Files.copy(request.getFile().getInputStream(), Paths.get(filepath), StandardCopyOption.REPLACE_EXISTING);
-            categorySaved.setImage("/" + filepath.replace("\\", "/"));
+            categorySaved.setImage(ImageStorage.save(request.getFile(), "categories/" + categorySaved.getId()));
             categoryRepository.save(categorySaved);
         }
-        return categoryMapper.toCategoryRespone(categorySaved);
+        CategoryRespone created = categoryMapper.toCategoryRespone(categorySaved);
+        audit.record("CREATE", "CATEGORY", categorySaved.getId(), null, created);
+        return created;
     }
     //listar categorias
     @Transactional
+    @org.springframework.cache.annotation.Cacheable(cacheNames = com.appdiev.ApiRest.config.CacheConfig.CATALOG, key = "'categories' + ':' + T(com.appdiev.ApiRest.config.CacheConfig).audience()")
     public List<CategoryRespone> findAll(){
         List<Category> categories = categoryRepository.findByDeletedAtIsNull();
         return categories.stream().map(category -> {
@@ -59,6 +61,7 @@ public class CategoryService {
 
     //eliminar categorias
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = com.appdiev.ApiRest.config.CacheConfig.CATALOG, allEntries = true)
     public void delete(Long id){
         Category category = categoryRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(
             () -> new RuntimeException("La categoria no existe")
@@ -67,6 +70,7 @@ public class CategoryService {
         // borrado lógico: los productos quedan ocultos por la relación, sin marcarse
         category.setDeletedAt(LocalDateTime.now());
         categoryRepository.save(category);
+        audit.record("DELETE", "CATEGORY", id, java.util.Map.of("name", category.getName()), null);
     }
 
     @Transactional(readOnly = true)
@@ -76,11 +80,13 @@ public class CategoryService {
     }
 
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = com.appdiev.ApiRest.config.CacheConfig.CATALOG, allEntries = true)
     public CategoryRespone restore(Long id){
         Category category = categoryRepository.findByIdAndDeletedAtIsNotNull(id).orElseThrow(
             () -> new RuntimeException("La categoria no existe en la papelera")
         );
         category.setDeletedAt(null);
+        audit.record("RESTORE", "CATEGORY", id, null, java.util.Map.of("name", category.getName()));
         return categoryMapper.toCategoryRespone(categoryRepository.save(category));
     }
 //
@@ -97,24 +103,30 @@ public class CategoryService {
 
     //claude
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = com.appdiev.ApiRest.config.CacheConfig.CATALOG, allEntries = true)
     public CategoryRespone update(Long id, CreateCategoryRequest request) {
         Category category = categoryRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(
                 () -> new RuntimeException("La categoria no existe")
         );
+        Object before = categoryMapper.toCategoryRespone(category);
 
         category.setName(request.getName());
         category.setDescription(request.getDescription());
 
         Category updatedCategory = categoryRepository.save(category);
-        return categoryMapper.toCategoryRespone(updatedCategory);
+        CategoryRespone after = categoryMapper.toCategoryRespone(updatedCategory);
+        audit.record("UPDATE", "CATEGORY", id, before, after);
+        return after;
     }
 
     // Actualizar con imagen
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = com.appdiev.ApiRest.config.CacheConfig.CATALOG, allEntries = true)
     public CategoryRespone updateWithImage(Long id, CreateCategoryRequest request) throws IOException {
         Category category = categoryRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(
                 () -> new RuntimeException("La categoria no existe")
         );
+        Object before = categoryMapper.toCategoryRespone(category);
 
         category.setName(request.getName());
         category.setDescription(request.getDescription());
@@ -126,16 +138,12 @@ public class CategoryService {
             }
         }
 
-        String uploadDir = "uploads/categories/" + category.getId();
-        String fileName = request.getFile().getOriginalFilename();
-        String filepath = Paths.get(uploadDir, fileName).toString();
-
-        Files.createDirectories(Paths.get(uploadDir));
-        Files.copy(request.getFile().getInputStream(), Paths.get(filepath), StandardCopyOption.REPLACE_EXISTING);
-        category.setImage("/" + filepath.replace("\\", "/"));
+        category.setImage(ImageStorage.save(request.getFile(), "categories/" + category.getId()));
 
         Category updatedCategory = categoryRepository.save(category);
-        return categoryMapper.toCategoryRespone(updatedCategory);
+        CategoryRespone after = categoryMapper.toCategoryRespone(updatedCategory);
+        audit.record("UPDATE", "CATEGORY", id, before, after);
+        return after;
     }
 
 }

@@ -75,12 +75,27 @@ public class GeoController {
                 .orElseGet(() -> error(HttpStatus.NOT_FOUND, "GEO_NOT_FOUND", "No se encontró una dirección para ese punto."));
     }
 
+    /**
+     * URL con la que la app llega a este servidor. Detrás del proxy de Railway la petición entra por http, así que
+     * sin esto el estilo quedaba con URLs http:// que Android bloquea (tráfico sin cifrar) y el mapa no cargaba.
+     */
+    private static String publicBaseUrl(HttpServletRequest request) {
+        String env = System.getenv("APP_PUBLIC_URL");
+        if (env != null && !env.isBlank()) return env.trim().replaceAll("/+$", "");
+        String url = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        String proto = request.getHeader("X-Forwarded-Proto");
+        if (proto != null && proto.split(",")[0].trim().equalsIgnoreCase("https") && url.startsWith("http://")) {
+            url = "https://" + url.substring("http://".length()).replaceFirst(":(80|3000)(?=/|$)", "");
+        }
+        return url;
+    }
+
     // estilo, teselas, fuentes e íconos del mapa base
     @GetMapping("/maps/**")
     public ResponseEntity<byte[]> map(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String path = uri.substring(uri.indexOf(MAPS_PREFIX) + MAPS_PREFIX.length());
-        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        String baseUrl = publicBaseUrl(request);
         MapResource resource = mapProxyService.get(path, baseUrl, currentUserId());
 
         byte[] body = resource.body();

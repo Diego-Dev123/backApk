@@ -146,7 +146,7 @@ public class MapProxyService {
 
     private static MapResource await(CompletableFuture<MapResource> future) {
         try {
-            return future.get(20, TimeUnit.SECONDS);
+            return future.get(30, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
             if (e.getCause() instanceof RuntimeException re) throw re;
             throw new GeoServiceException(Reason.UNAVAILABLE, "El mapa no está disponible en este momento.");

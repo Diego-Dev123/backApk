@@ -30,6 +30,8 @@ public class JwtAutenticationFilter extends OncePerRequestFilter {
 
     private final RoleRepository roleRepository;
 
+    private final com.appdiev.ApiRest.services.SessionService sessionService;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
 
@@ -47,8 +49,14 @@ public class JwtAutenticationFilter extends OncePerRequestFilter {
             if(username != null && SecurityContextHolder.getContext().getAuthentication() ==null){
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
 
-                if(jwtUtil.isTokenValid(token, userDetails)){
-                    UsernamePasswordAuthenticationToken authtoken = new UsernamePasswordAuthenticationToken(userDetails,null,
+                User current = (User) userDetails;
+                // cuenta desactivada o sesión invalidada por cambio de permisos
+                String sid = jwtUtil.sessionId(token);
+                // sesión cerrada desde otro dispositivo o cuenta eliminada
+                if(jwtUtil.isTokenValid(token, userDetails) && current.isActive() && current.getDeletedAt() == null
+                        && jwtUtil.tokenVersion(token) == current.getTokenVersion()
+                        && (sid == null || sessionService.isLive(sid, current.getId()))){
+                    UsernamePasswordAuthenticationToken authtoken = new UsernamePasswordAuthenticationToken(userDetails,sid,
                             roleRepository.findAllByUsersHasRoles_User_Id(((User) userDetails).getId()).stream()
                                     .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getId()))
                                     .toList());

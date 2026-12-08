@@ -12,13 +12,18 @@ public class UserHasRoles {
     @EmbeddedId
     private UserRoleId id = new UserRoleId();
 
+    // fuera de equals/hashCode/toString: User -> roles -> User entraría en recursión
     @ManyToOne
     @MapsId("userId")
+    @lombok.EqualsAndHashCode.Exclude
+    @lombok.ToString.Exclude
     @JoinColumn(name = "id_user")
     private User user;
 
     @ManyToOne
     @MapsId("roleId")
+    @lombok.EqualsAndHashCode.Exclude
+    @lombok.ToString.Exclude
     @JoinColumn(name = "id_rol")
     private Role role;
 

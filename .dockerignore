@@ -1,0 +1,9 @@
+target/
+uploads/
+.idea/
+*.iml
+.env
+*.env
+src/main/resources/application.yml
+*firebase*.json
+*service-account*.json

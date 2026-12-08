@@ -17,6 +17,27 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    // token FCM del celular del usuario en sesión
+    @PutMapping("/notification-token")
+    public ResponseEntity<?> saveNotificationToken(@RequestBody NotificationTokenRequest request) {
+        try {
+            userService.saveNotificationToken(request.getToken());
+            return ResponseEntity.noContent().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "message", e.getMessage(),
+                    "status", HttpStatus.BAD_REQUEST.value()
+            ));
+        }
+    }
+
+    // al cerrar sesión: solo se borra si el token es el de este celular
+    @DeleteMapping("/notification-token")
+    public ResponseEntity<?> deleteNotificationToken(@RequestParam String token) {
+        userService.deleteNotificationToken(token);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
     private ResponseEntity<?> findById(@PathVariable Long id) {
         try {

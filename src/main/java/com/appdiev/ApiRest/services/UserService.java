@@ -1,5 +1,7 @@
 package com.appdiev.ApiRest.services;
 
+import com.appdiev.ApiRest.utils.ImageStorage;
+
 import com.appdiev.ApiRest.dto.role.RoleDTO;
 import com.appdiev.ApiRest.dto.user.*;
 import com.appdiev.ApiRest.dto.user.mapper.UserMapper;
@@ -42,6 +44,17 @@ public class UserService {
     @Autowired
     private UserMapper userMapper;
 
+    @Autowired
+    private SessionService sessionService;
+
+    @Autowired
+    private com.appdiev.ApiRest.repositories.ConsentRecordRepository consentRecordRepository;
+
+    private static jakarta.servlet.http.HttpServletRequest currentRequest() {
+        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        return attrs instanceof org.springframework.web.context.request.ServletRequestAttributes s ? s.getRequest() : null;
+    }
+
 
     @Transactional
     public LoginResponse create(CreateUserRequest request) {
@@ -54,8 +67,13 @@ public class UserService {
         user.setPhone(request.phone);
         user.setEmail(request.email);
 
+        if (request.password == null || request.password.length() < 6) {
+            throw new RuntimeException("La contraseña debe tener al menos 6 caracteres");
+        }
         String encriptedPassword = passwordEncoder.encode(request.password);
         user.setPassword(encriptedPassword);
+        // registrarse implica aceptar la política de tratamiento de datos
+        user.setPrivacyAcceptedAt(java.time.LocalDateTime.now());
 
     User savedUser = userRepository.save(user);
     Role clientRole = roleRepository.findById("CLIENT").orElseThrow(
@@ -65,7 +83,14 @@ public class UserService {
     UserHasRoles userHasRoles = new UserHasRoles(savedUser, clientRole);
     userHasRolesRespository.save(userHasRoles);
 
-    String token = jwtUtil.generateToken(user);
+    com.appdiev.ApiRest.models.ConsentRecord consent = new com.appdiev.ApiRest.models.ConsentRecord();
+    consent.setUserId(savedUser.getId());
+    consent.setType("PRIVACY_POLICY");
+    consent.setGranted(true);
+    consent.setIp(SessionService.ipOf(currentRequest()));
+    consentRecordRepository.save(consent);
+
+    String token = jwtUtil.generateToken(user, sessionService.open(savedUser, currentRequest()));
 
     List<Role> roles = roleRepository.findAllByUsersHasRoles_User_Id(savedUser.getId());
 
@@ -86,8 +111,15 @@ public class UserService {
         if(!passwordEncoder.matches(request.getPassword(), user.getPassword())){
             throw new RuntimeException("passwwrod no valido ");
         }
+        if (user.getDeletedAt() != null) {
+            throw new RuntimeException("email no valido");
+        }
+        if (!user.isActive()) {
+            throw new RuntimeException("Tu cuenta está desactivada. Escríbenos para reactivarla");
+        }
+        user.setLastLoginAt(java.time.LocalDateTime.now());
 
-        String token = jwtUtil.generateToken(user);
+        String token = jwtUtil.generateToken(user, sessionService.open(user, currentRequest()));
         List<Role> roles = roleRepository.findAllByUsersHasRoles_User_Id(user.getId());
 
         LoginResponse response = new LoginResponse();
@@ -147,13 +179,7 @@ public class UserService {
         }
 
         if(request.getFile() != null && !request.getFile().isEmpty()){
-            String uploadDir = "uploads/users/" + user.getId();
-            String filename = request.getFile().getOriginalFilename();
-            String filepath = Paths.get(uploadDir,filename).toString();
-
-            Files.createDirectories(Paths.get(uploadDir));
-            Files.copy(request.getFile().getInputStream(), Paths.get(filepath), StandardCopyOption.REPLACE_EXISTING);
-            user.setImage("/" + filepath.replace("\\","/"));
+            user.setImage(ImageStorage.save(request.getFile(), "users/" + user.getId()));
         }
 
         userRepository.save(user);
@@ -168,6 +194,31 @@ public class UserService {
 
 
     public void delete(Long id) {
+    }
+
+    // guarda el token del celular para el usuario del JWT y se lo quita a otra cuenta que lo tuviera
+    @Transactional
+    public void saveNotificationToken(String token) {
+        if (token == null || token.isBlank() || token.length() > 255) {
+            throw new RuntimeException("Token no válido");
+        }
+        Long userId = currentUserId();
+        userRepository.releaseTokenFromOthers(token, userId);
+        userRepository.saveToken(userId, token);
+    }
+
+    @Transactional
+    public void deleteNotificationToken(String token) {
+        if (token == null || token.isBlank()) return;
+        userRepository.clearTokenOfUser(currentUserId(), token);
+    }
+
+    private Long currentUserId() {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
+            throw new RuntimeException("Sesión no válida");
+        }
+        return user.getId();
     }
 }
 

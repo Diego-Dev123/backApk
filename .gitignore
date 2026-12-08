@@ -39,3 +39,6 @@ application-*.yml
 *.env
 uploads/
 .claude/
+
+firebase-service-account.json
+*-firebase-adminsdk-*.json

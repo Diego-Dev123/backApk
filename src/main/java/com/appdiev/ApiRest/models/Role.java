@@ -33,6 +33,8 @@ public class Role {
     private LocalDateTime updateAT = LocalDateTime.now();
 
     @OneToMany(mappedBy = "role", cascade = CascadeType.ALL, orphanRemoval = true)
+    @lombok.EqualsAndHashCode.Exclude
+    @lombok.ToString.Exclude
     private Set<UserHasRoles> UsersHasRoles = new HashSet<>();
 
     public Role(){}

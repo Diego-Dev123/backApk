@@ -40,7 +40,7 @@ public class GeoapifyClient {
     private final GeoUsageGuard guard;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
+            .connectTimeout(Duration.ofSeconds(15))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
@@ -79,7 +79,7 @@ public class GeoapifyClient {
     private HttpResponse<byte[]> send(String base, Map<String, String> params, String accept, boolean gzip, String logName) {
         URI uri = URI.create(base + "?" + query(params));
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofSeconds(10))
+                .timeout(Duration.ofSeconds(25))
                 .header("Accept", accept);
         if (gzip) builder.header("Accept-Encoding", "gzip");
         HttpRequest request = builder.GET().build();

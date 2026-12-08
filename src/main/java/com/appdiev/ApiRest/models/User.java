@@ -40,6 +40,37 @@ public class User implements UserDetails {
     @Column(length =255,nullable = false)
     private String password;
 
+    // desactivado por un admin: no puede iniciar sesión
+    @Column(name = "active", columnDefinition = "BIT(1) NOT NULL DEFAULT 1")
+    private boolean active = true;
+
+    // al subirla se invalidan todos los JWT emitidos (cambio de permisos, cierre remoto)
+    @Column(name = "token_version", columnDefinition = "INT NOT NULL DEFAULT 0")
+    private int tokenVersion = 0;
+
+    // cuenta eliminada por el titular (datos anonimizados; pedidos se conservan por ley)
+    @Column(name = "deleted_at")
+    private java.time.LocalDateTime deletedAt;
+
+    @Column(name = "last_login_at")
+    private java.time.LocalDateTime lastLoginAt;
+
+    // preferencias de privacidad (el historial queda en consent_records)
+    @Column(name = "consent_marketing", columnDefinition = "BIT(1) NOT NULL DEFAULT 0")
+    private boolean consentMarketing = false;
+
+    @Column(name = "consent_personalization", columnDefinition = "BIT(1) NOT NULL DEFAULT 1")
+    private boolean consentPersonalization = true;
+
+    @Column(name = "consent_analytics", columnDefinition = "BIT(1) NOT NULL DEFAULT 0")
+    private boolean consentAnalytics = false;
+
+    @Column(name = "consent_push_promos", columnDefinition = "BIT(1) NOT NULL DEFAULT 0")
+    private boolean consentPushPromos = false;
+
+    @Column(name = "privacy_accepted_at")
+    private java.time.LocalDateTime privacyAcceptedAt;
+
     @Column(name="created_at",nullable = false, updatable = false)
     private LocalDateTime createdAT = LocalDateTime.now();
 
@@ -48,6 +79,8 @@ public class User implements UserDetails {
 
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @lombok.EqualsAndHashCode.Exclude
+    @lombok.ToString.Exclude
     private Set<UserHasRoles> UserHasRoles = new HashSet<>();
 
     public User(){}

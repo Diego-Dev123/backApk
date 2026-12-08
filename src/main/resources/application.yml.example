@@ -1,5 +1,5 @@
 server:
-  port: 3000
+  port: ${PORT:3000}
   address: 0.0.0.0
 
 
@@ -10,18 +10,32 @@ spring:
     name: ApiRest
 
   datasource:
-    url: jdbc:mysql://localhost:3306/apirest_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password: CHANGE_ME
+    url: ${DB_URL:jdbc:mysql://localhost:3306/apirest_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: ${SHOW_SQL:false}
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
 
 jwt:
   secret: ${JWT_SECRET:CHANGE_ME_MIN_32_CHARS_RANDOM_SECRET}
+
+geoapify:
+  api-key: ${GEOAPIFY_API_KEY:CHANGE_ME}
+  daily-credit-budget: 2700
+
+mercadopago:
+  access-token: ${MP_ACCESS_TOKEN:CHANGE_ME}
+  public-url: ${MP_PUBLIC_URL:https://tu-dominio.ngrok-free.dev}
+
+firebase:
+  credentials-path: ${FIREBASE_CREDENTIALS:firebase-service-account.json}
+
+# URL pública de este backend (con / al final) para los enlaces de imágenes: se lee de la variable
+# de entorno APP_PUBLIC_URL (config/APIConfig). Sin ella usa http://127.0.0.1:3000/
